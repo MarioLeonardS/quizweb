@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Ujian - IPAS & TJKT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s; }
+        .gradient-bg { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); }
+        .option-btn:active { transform: scale(0.98); }
+        .dark .gradient-bg { background: linear-gradient(135deg, #1e3a8a 0%, #4c1d95 100%); }
+        .subject-btn.active { border-color: #2563eb; background-color: #eff6ff; color: #1e40af; }
+        .dark .subject-btn.active { border-color: #60a5fa; background-color: #1e3a8a; color: #bfdbfe; }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen flex items-center justify-center p-4">
+
+    <button onclick="toggleDarkMode()" class="absolute top-4 right-4 p-3 rounded-full bg-white dark:bg-gray-800 shadow-md text-gray-800 dark:text-yellow-400 z-50">
+        <svg id="sun-icon" class="hidden w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+        <svg id="moon-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+    </button>
+
+    <div id="app" class="max-w-2xl w-full bg-white dark:bg-gray-800 rounded-3xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
+        
+        <div id="start-screen" class="p-8 md:p-10 text-center">
+            <div class="mb-4 inline-block p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white mb-2">Platform Simulasi Ujian</h1>
+            <p class="text-gray-500 dark:text-gray-400 mb-6 text-sm italic">"Pilih pelajaran untuk memulai simulasi 50 soal"</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <button onclick="selectSubject('IPAS')" id="btn-ipas" class="subject-btn py-4 rounded-2xl border-2 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-bold hover:border-blue-400 transition-all flex flex-col items-center">
+                    <span class="text-2xl mb-1">🌍</span> IPAS
+                </button>
+                <button onclick="selectSubject('TJKT')" id="btn-tjkt" class="subject-btn py-4 rounded-2xl border-2 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-bold hover:border-blue-400 transition-all flex flex-col items-center">
+                    <span class="text-2xl mb-1">💻</span> TJKT
+                </button>
+            </div>
+
+            <div class="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-2xl mb-8 border border-gray-100 dark:border-gray-600 flex items-center justify-between">
+                <span class="text-gray-800 dark:text-gray-200 font-bold text-sm text-left leading-tight">Acak Soal & Jawaban<br><span class="text-xs font-normal text-gray-400">Direkomendasikan</span></span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggle-random" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+            </div>
+
+            <button onclick="startQuiz()" id="start-btn" class="w-full py-4 bg-gray-200 dark:bg-gray-700 text-gray-400 font-bold rounded-2xl transition-all cursor-not-allowed" disabled>
+                Pilih Pelajaran Dulu
+            </button>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="p-4 border-b dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/50">
+                <button onclick="goToHome()" class="flex items-center text-gray-500 hover:text-red-500 font-bold text-sm transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Beranda
+                </button>
+                <span class="text-xs font-black text-gray-400 tracking-widest uppercase" id="question-counter">Soal 0/0</span>
+            </div>
+            
+            <div class="w-full bg-gray-200 dark:bg-gray-700 h-1.5">
+                <div id="progress-bar" class="bg-blue-600 h-1.5 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            
+            <div class="p-6 md:p-8">
+                <span id="category-tag" class="inline-block px-3 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-[10px] font-bold uppercase mb-4"></span>
+                <h2 id="question-text" class="text-lg md:text-xl font-bold text-gray-800 dark:text-gray-100 mb-6 leading-relaxed"></h2>
+                
+                <div id="options-container" class="space-y-3"></div>
+
+                <div id="explanation-box" class="mt-6 hidden animate-fadeIn">
+                    <div id="feedback-header" class="p-3 rounded-t-xl font-black text-xs text-center uppercase"></div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-b-xl border border-t-0 dark:border-gray-600 text-sm italic text-gray-600 dark:text-gray-300">
+                        <span id="explanation-text"></span>
+                    </div>
+                    <button id="btn-next-expl" onclick="nextQuestion()" class="w-full mt-4 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg">Lanjut</button>
+                </div>
+
+                <div class="mt-8 flex justify-start">
+                    <button id="btn-prev" onclick="prevQuestion()" class="hidden flex items-center px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Soal Sebelumnya
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden p-10 text-center">
+            <h2 class="text-3xl font-black text-gray-900 dark:text-white mb-8">Hasil Ujian</h2>
+            <div class="flex justify-center mb-8">
+                <div class="relative w-32 h-32 flex items-center justify-center">
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" class="text-gray-100 dark:text-gray-700" />
+                        <circle id="score-circle" cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" stroke-dasharray="364.4" stroke-dashoffset="364.4" class="text-blue-600 transition-all duration-1000" />
+                    </svg>
+                    <span id="score-text" class="absolute text-2xl font-black text-gray-900 dark:text-white">0%</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-100 dark:border-green-800">
+                    <div id="correct-count" class="text-2xl font-bold text-green-600">0</div>
+                    <div class="text-[10px] uppercase font-bold text-green-800 dark:text-green-500">Benar</div>
+                </div>
+                <div class="p-4 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-100 dark:border-red-800">
+                    <div id="wrong-count" class="text-2xl font-bold text-red-600">0</div>
+                    <div class="text-[10px] uppercase font-bold text-red-800 dark:text-red-500">Salah</div>
+                </div>
+            </div>
+            <button onclick="goToHome()" class="w-full py-4 bg-gray-900 text-white font-bold rounded-2xl">Main Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA SECTION ---
+        const ipasData = [
+            { q: "Proses pembuatan makanan pada tumbuhan hijau dengan bantuan energi cahaya matahari dikenal dengan istilah...", a: ["Respirasi", "Fotosintesis", "Transpirasi", "Oksidasi"], c: 1, cat: "IPAS - Bab 1", e: "Fotosintesis adalah cara tumbuhan 'memasak' makanannya sendiri menggunakan bantuan matahari." },
+            { q: "Bentuk interaksi yang menunjukkan hubungan saling menguntungkan antara dua makhluk hidup disebut...", a: ["Parasitisme", "Komensalisme", "Mutualisme", "Amensalisme"], c: 2, cat: "IPAS - Bab 1", e: "Mutualisme = Mutual = Saling menguntungkan." },
+            { q: "Organisme yang berfungsi menghancurkan dan menguraikan sisa-sisa makhluk hidup yang telah mati disebut...", a: ["Produsen", "Konsumen Puncak", "Pengurai (Dekomposer)", "Herbivora"], c: 2, cat: "IPAS - Bab 1", e: "Pengurai (bakteri/jamur) mendaur ulang sampah alam." },
+            { q: "Peristiwa terperangkapnya panas matahari di atmosfer bumi oleh gas-gas polutan dikenal sebagai fenomena...", a: ["Hujan asam", "Efek rumah kaca", "Pemanasan lokal", "Erosi tanah"], c: 1, cat: "IPAS - Bab 1", e: "Gas polusi bertindak seperti kaca yang menahan panas di bumi." },
+            { q: "Kemampuan hewan seperti cicak memutuskan ekornya untuk mengelabui pemangsa dinamakan...", a: ["Mimikri", "Autotomi", "Ekolokasi", "Kamuflase"], c: 1, cat: "IPAS - Bab 1", e: "Autotomi: Melepaskan bagian tubuh sendiri." },
+            { q: "Lubang-lubang kecil pada permukaan daun yang berfungsi sebagai alat pernapasan tumbuhan disebut...", a: ["Lentisel", "Klorofil", "Stomata", "Epidermis"], c: 2, cat: "IPAS - Bab 1", e: "Stomata adalah mulut daun untuk pertukaran gas." },
+            { q: "Kumpulan dari beberapa rantai makanan yang saling tumpang tindih dan berhubungan membentuk...", a: ["Rantai makanan tunggal", "Jaring-jaring makanan", "Piramida ekologi", "Populasi"], c: 1, cat: "IPAS - Bab 1", e: "Beberapa rantai yang menyatu jadi jaring-jaring." },
+            { q: "Perubahan wujud benda dari zat cair menjadi wujud gas akibat pemanasan disebut...", a: ["Membeku", "Menyublim", "Menguap", "Mengkristal"], c: 2, cat: "IPAS - Bab 2", e: "Cair ke Gas = Menguap." },
+            { q: "Peristiwa perkaratan pada besi pagar rumah termasuk ke dalam jenis perubahan...", a: ["Fisika", "Biologi", "Kimia", "Wujud"], c: 2, cat: "IPAS - Bab 2", e: "Karat adalah zat baru, maka disebut perubahan kimia." },
+            { q: "Alat laboratorium baku yang digunakan untuk mengukur nilai massa suatu benda adalah...", a: ["Gelas ukur", "Termometer", "Neraca/Timbangan", "Meteran"], c: 2, cat: "IPAS - Bab 2", e: "Neraca digunakan untuk menimbang massa." },
+            { q: "Campuran air dan gula yang telah diaduk rata sehingga tidak menyisakan endapan disebut campuran...", a: ["Heterogen", "Homogen (Larutan)", "Koloid", "Suspensi"], c: 1, cat: "IPAS - Bab 2", e: "Homogen: menyatu sempurna." },
+            { q: "Teknik pemisahan zat cair dari ampas padat menggunakan saringan disebut...", a: ["Filtrasi", "Sublimasi", "Evaporasi", "Distilasi"], c: 0, cat: "IPAS - Bab 2", e: "Filtrasi = Penyaringan." },
+            { q: "Zat yang memiliki sifat bentuknya mudah berubah mengikuti wadah namun volumenya selalu tetap adalah...", a: ["Zat padat", "Zat gas", "Zat cair", "Plasma"], c: 2, cat: "IPAS - Bab 2", e: "Zat cair volumenya tetap, bentuk berubah." },
+            { q: "Peristiwa munculnya titik-titik air di bagian luar gelas yang berisi es batu dinamakan...", a: ["Mencair", "Mengembun", "Menyublim", "Membeku"], c: 1, cat: "IPAS - Bab 2", e: "Gas ke Cair di dinding gelas = Mengembun." },
+            { q: "Energi yang tersimpan di dalam bahan bakar, baterai, dan makanan sehari-hari disebut energi...", a: ["Kinetik", "Listrik", "Kimia", "Panas"], c: 2, cat: "IPAS - Bab 3", e: "Tersimpan dalam bahan = Energi Kimia." },
+            { q: "Benda yang diam di ketinggian tertentu memiliki energi...", a: ["Potensial", "Kinetik", "Mekanik", "Kalor"], c: 0, cat: "IPAS - Bab 3", e: "Posisi ketinggian = Energi Potensial." },
+            { q: "Pembangkit listrik yang menggunakan tenaga dorongan angin dikenal dengan singkatan...", a: ["PLTA", "PLTU", "PLTB", "PLTN"], c: 2, cat: "IPAS - Bab 3", e: "PLTB (Tenaga Bayu/Angin)." },
+            { q: "Pada alat elektronik setrika listrik, terjadi proses perubahan energi listrik menjadi energi...", a: ["Bunyi", "Cahaya", "Panas", "Gerak"], c: 2, cat: "IPAS - Bab 3", e: "Setrika menghasilkan Panas." },
+            { q: "Kipas angin, mesin cuci, dan blender mengubah energi listrik menjadi energi...", a: ["Cahaya", "Panas", "Gerak", "Bunyi"], c: 2, cat: "IPAS - Bab 3", e: "Semuanya berputar/bergerak." },
+            { q: "Satuan internasional resmi untuk menyatakan besaran daya listrik adalah...", a: ["Volt", "Ampere", "Watt", "Joule"], c: 2, cat: "IPAS - Bab 3", e: "Daya diukur dalam Watt (W)." },
+            { q: "Sumber energi utama dan terbesar yang menopang seluruh siklus kehidupan di bumi adalah...", a: ["Angin", "Minyak Bumi", "Air", "Matahari"], c: 3, cat: "IPAS - Bab 3", e: "Matahari adalah energi primer bumi." },
+            { q: "Planet raksasa gas yang paling terkenal dengan cincin lebarnya adalah...", a: ["Jupiter", "Mars", "Saturnus", "Venus"], c: 2, cat: "IPAS - Bab 4", e: "Saturnus = Cincin megah." },
+            { q: "Lapisan udara yang menyelubungi bumi disebut...", a: ["Litosfer", "Atmosfer", "Hidrosfer", "Biosfer"], c: 1, cat: "IPAS - Bab 4", e: "Atmos (Udara) + Sfer (Lapisan)." },
+            { q: "Terjadinya peristiwa pergantian siang dan malam diakibatkan oleh pergerakan...", a: ["Matahari mengelilingi Bumi", "Rotasi Bumi", "Revolusi Bumi", "Gerhana"], c: 1, cat: "IPAS - Bab 4", e: "Bumi berputar pada porosnya = Rotasi." },
+            { q: "Batuan meteoroid yang berhasil menembus atmosfer bumi dan terbakar terlihat sebagai cahaya yang disebut...", a: ["Meteorit", "Meteor", "Komet", "Asteroid"], c: 1, cat: "IPAS - Bab 4", e: "Cahaya lintasan di langit = Meteor." },
+            { q: "Perbedaan waktu antara daerah barat dan timur bumi secara langsung disebabkan oleh...", a: ["Revolusi bumi", "Rotasi bumi", "Orbit bulan", "Gerhana"], c: 1, cat: "IPAS - Bab 4", e: "Sisi bumi bergantian kena sinar karena rotasi." },
+            { q: "Meskipun suhunya sangat tinggi, wujud dari inti bumi bagian dalam adalah...", a: ["Cair", "Gas", "Padat", "Plasma"], c: 2, cat: "IPAS - Bab 4", e: "Karena tekanan yang sangat kuat, inti dalam memadat." },
+            { q: "Planet paling terang di langit malam yang dijuluki 'Bintang Fajar' adalah...", a: ["Merkurius", "Mars", "Venus", "Jupiter"], c: 2, cat: "IPAS - Bab 4", e: "Venus memantulkan cahaya matahari sangat terang." },
+            { q: "Penentuan letak wilayah berdasarkan garis lintang dan garis bujur dinamakan letak...", a: ["Geografis", "Astronomis", "Geologis", "Sosial"], c: 1, cat: "IPAS - Bab 5", e: "Garis astronomis = Lintang & Bujur." },
+            { q: "Secara geografis, wilayah Indonesia diapit oleh dua benua dan dua samudera, yaitu...", a: ["Asia-Eropa & Atlantik-Pasifik", "Asia-Australia & Hindia-Pasifik", "Amerika-Asia & Arktik-Hindia", "Australia-Afrika & Hindia-Atlantik"], c: 1, cat: "IPAS - Bab 5", e: "Posisi silang strategis Indonesia." },
+            { q: "Papua (WIT) memiliki selisih waktu ... jam lebih cepat dari Jakarta (WIB).", a: ["1 jam", "2 jam", "3 jam", "4 jam"], c: 1, cat: "IPAS - Bab 5", e: "Beda dua zona waktu (WIB-WITA-WIT)." },
+            { q: "Garis khayal melingkar di tengah bumi yang membaginya jadi utara dan selatan disebut...", a: ["Garis Meridian", "Garis Paralel", "Garis Khatulistiwa", "Garis Bujur"], c: 2, cat: "IPAS - Bab 5", e: "Khatulistiwa = Ekuator." },
+            { q: "Simbol warna hijau pada gambar peta baku biasanya melambangkan daerah...", a: ["Perairan", "Pegunungan", "Dataran rendah", "Hutan"], c: 2, cat: "IPAS - Bab 5", e: "Hijau = Dataran rendah." },
+            { q: "Skala 1 : 100.000 berarti 1 cm di peta sama dengan ... di lapangan.", a: ["100 m", "1 km", "10 km", "100 km"], c: 1, cat: "IPAS - Bab 5", e: "100.000 cm = 1 km." },
+            { q: "Salah satu negara tetangga yang daratannya berbatasan langsung dengan Indonesia adalah...", a: ["Singapura", "Malaysia", "Filipina", "Australia"], c: 1, cat: "IPAS - Bab 5", e: "Malaysia (di Kalimantan)." },
+            { q: "Proses meniru gaya rambut atau tingkah laku idola disebut...", a: ["Simpati", "Identifikasi", "Imitasi", "Sugesti"], c: 2, cat: "IPAS - Bab 6", e: "Imitasi = Meniru." },
+            { q: "Lingkungan yang jadi agen sosialisasi pertama dan paling utama adalah...", a: ["Sekolah", "Keluarga", "Teman", "Media"], c: 1, cat: "IPAS - Bab 6", e: "Keluarga adalah pendidikan pertama manusia." },
+            { q: "Kerja sama antar dua tim panitia OSIS merupakan contoh interaksi...", a: ["Individu-Individu", "Individu-Kelompok", "Kelompok-Kelompok", "Asosiasi"], c: 2, cat: "IPAS - Bab 6", e: "Dua kumpulan orang berinteraksi." },
+            { q: "Aturan adat kesopanan tidak tertulis yang dipatuhi masyarakat disebut...", a: ["Hukum Pidana", "Norma Sosial", "Undang-undang", "Tata Tertib"], c: 1, cat: "IPAS - Bab 6", e: "Norma Sosial = Aturan tak tertulis." },
+            { q: "Lembaga sosial formal untuk mendidik generasi penerus bangsa adalah...", a: ["Keluarga", "Lembaga Pendidikan", "Agama", "Ekonomi"], c: 1, cat: "IPAS - Bab 6", e: "Sekolah = Lembaga Pendidikan." },
+            { q: "Bentuk interaksi sosial negatif yang memicu perpecahan disebut interaksi...", a: ["Asosiatif", "Disosiatif", "Akulturasi", "Asimilasi"], c: 1, cat: "IPAS - Bab 6", e: "Disosiatif = Memecah belah." },
+            { q: "Perubahan pola gaya hidup masyarakat merupakan contoh dari...", a: ["Dinamika Sosial", "Struktur Sosial", "Konflik", "Stagnasi"], c: 0, cat: "IPAS - Bab 6", e: "Dinamis = Bergerak/Berubah." },
+            { q: "Masalah tidak seimbangnya kebutuhan manusia dengan sumber daya disebut...", a: ["Distribusi", "Kemiskinan", "Inflasi", "Kelangkaan"], c: 3, cat: "IPAS - Bab 7", e: "Kelangkaan = Scarcity." },
+            { q: "Kebutuhan wajib seperti makan dan rumah disebut kebutuhan...", a: ["Primer", "Sekunder", "Tersier", "Tambahan"], c: 0, cat: "IPAS - Bab 7", e: "Primer = Utama/Pokok." },
+            { q: "Kegiatan menyalurkan barang dari produsen ke konsumen disebut...", a: ["Produksi", "Konsumsi", "Distribusi", "Investasi"], c: 2, cat: "IPAS - Bab 7", e: "Penyaluran = Distribusi." },
+            { q: "Saldo catatan bank yang digunakan membayar dinamakan uang...", a: ["Kartal", "Giral", "Kripto", "Tunai"], c: 1, cat: "IPAS - Bab 7", e: "Giral = Cek/Saldo/Kartu." },
+            { q: "Membeli perhiasan mahal setelah kebutuhan pokok terpenuhi disebut kebutuhan...", a: ["Jasmani", "Primer", "Tersier", "Tambahan"], c: 2, cat: "IPAS - Bab 7", e: "Tersier = Mewah." },
+            { q: "Lembaga negara yang mencetak uang Rupiah adalah...", a: ["BRI", "Mandiri", "Kemenkeu", "Bank Indonesia"], c: 3, cat: "IPAS - Bab 7", e: "BI = Bank Sentral pengatur uang." },
+            { q: "Aktivitas menghabiskan nilai manfaat barang disebut...", a: ["Konsumsi", "Produksi", "Investasi", "Promosi"], c: 0, cat: "IPAS - Bab 7", e: "Memakai/Memakan = Konsumsi." },
+            { q: "Tukar barang dengan barang tanpa uang disebut...", a: ["Tunai", "Kredit", "Barter", "Lelang"], c: 2, cat: "IPAS - Bab 7", e: "Barter = Sistem tukar manual." }
+        ];
+
+        const tjktData = [
+            { q: "Berapakah jumlah host yang valid pada sebuah subnet jaringan dengan prefix /27?", a: ["14", "30", "62", "126", "32"], c: 1, cat: "TJKT", e: "2^5 - 2 = 30 host." },
+            { q: "Nilai subnet mask desimal yang setara dengan penulisan prefix /28 adalah...", a: ["255.255.255.192", "255.255.255.224", "255.255.255.240", "255.255.255.248", "255.255.255.252"], c: 2, cat: "TJKT", e: "/28 = 240 di oktet terakhir." },
+            { q: "Komputer memiliki IP 192.168.10.130/25. Berapakah alamat Broadcast-nya?", a: ["192.168.10.0", "192.168.10.127", "192.168.10.128", "192.168.10.254", "192.168.10.255"], c: 4, cat: "TJKT", e: "Subnet kedua /25 berakhir di .255." },
+            { q: "Network Address untuk IP 10.0.0.50/27 berada pada alamat...", a: ["10.0.0.0", "10.0.0.31", "10.0.0.32", "10.0.0.63", "10.0.0.64"], c: 2, cat: "TJKT", e: "Blok 32-63, maka networknya .32." },
+            { q: "Range IP host valid untuk network 192.168.1.0/25?", a: ["192.168.1.1-254", "192.168.1.1-127", "192.168.1.0-128", "192.168.1.1-126", "1.129-254"], c: 3, cat: "TJKT", e: ".1 sampai .126." },
+            { q: "Perintah Cisco untuk masuk ke mode 'Global Configuration'?", a: ["enable", "configure terminal", "int fa0/1", "exit", "line vty"], c: 1, cat: "TJKT", e: "conf t." },
+            { q: "Melihat konfigurasi tersimpan permanen di NVRAM Cisco?", a: ["show run", "show ip route", "show start", "show ver", "show int"], c: 2, cat: "TJKT", e: "show startup-config." },
+            { q: "Perintah shutdown pada interface Cisco berfungsi untuk...", a: ["Reset", "Aktifkan", "Matikan", "Simpan", "Hapus IP"], c: 2, cat: "TJKT", e: "Shutdown = Menonaktifkan." },
+            { q: "Mode port switch untuk membawa banyak VLAN sekaligus?", a: ["Access", "Trunk", "Dynamic", "Routed", "Auto"], c: 1, cat: "TJKT", e: "Trunking membawa banyak tag VLAN." },
+            { q: "Protokol Cisco menyinkronkan database VLAN otomatis?", a: ["ISL", "VTP", "STP", "802.1Q", "OSPF"], c: 1, cat: "TJKT", e: "VLAN Trunking Protocol." },
+            { q: "Sintaks benar menambah IP 10.10.10.1/30 di Cisco?", a: ["... 255.0.0.0", "set ip ...", "ip address 10.10.10.1 255.255.255.252", "add ip ...", "ip add ... /30"], c: 2, cat: "TJKT", e: "ip address [ip] [mask]." },
+            { q: "Protokol switch mencegah looping layer 2?", a: ["STP", "ROAS", "VTP", "Forwarding", "Etherchannel"], c: 0, cat: "TJKT", e: "Spanning Tree Protocol." },
+            { q: "Perintah membuat password plain-text mode privileged?", a: ["enable password", "user admin secret", "service pass-enc", "line con 0", "enable secret"], c: 0, cat: "TJKT", e: "enable password tidak terenkripsi default." },
+            { q: "File Linux Debian mengatur nameserver DNS?", a: ["sources.list", "interfaces", "resolv.conf", "dhcpd.conf", "hostname"], c: 2, cat: "TJKT", e: "/etc/resolv.conf." },
+            { q: "Perintah instal paket DNS Bind9 di Debian?", a: ["apt install isc-dhcp", "apt install bind9", "apt install apache2", "apt install nginx", "apt install dns"], c: 1, cat: "TJKT", e: "apt install [paket]." },
+            { q: "File konfigurasi utama Apache2 di Debian?", a: ["apache2.conf", "/var/www/html", "/usr/share/...", "interfaces", "/home/..."], c: 0, cat: "TJKT", e: "/etc/apache2/apache2.conf." },
+            { q: "Parameter Linux memberikan hak akses rekursif?", a: ["f", "-R", "x", "v", "a"], c: 1, cat: "TJKT", e: "-R = Recursive." },
+            { q: "Paket service DHCP Server di Debian?", a: ["bind9", "isc-dhcp-server", "vsftpd", "postfix", "squid"], c: 1, cat: "TJKT", e: "ISC DHCP Server." },
+            { q: "Tujuan pembuatan 'Reverse Zone' di DNS?", a: ["IP ke Domain", "Bagi IP Dinamis", "Domain ke IP", "Arahkan Email", "NAT"], c: 0, cat: "TJKT", e: "Reverse = IP ke Nama." },
+            { q: "Melihat tabel routing di Linux?", a: ["ip route", "ping", "ss -tulnp", "traceroute", "ip a"], c: 0, cat: "TJKT", e: "ip route show." },
+            { q: "Protokol menerjemahkan domain ke IP?", a: ["DNS", "DHCP", "FTP", "SMTP", "SNMP"], c: 0, cat: "TJKT", e: "Domain Name System." },
+            { q: "Pengaturan IP statis interface di Debian?", a: ["/etc/network/interfaces", "isc-dhcp", "named.conf", "dhcpd.conf", "resolv.conf"], c: 0, cat: "TJKT", e: "/etc/network/interfaces." },
+            { q: "Tombol keluar (Exit) dari nano editor?", a: ["O", "X", "C", "ZZ", "S"], c: 1, cat: "TJKT", e: "Ctrl+X." },
+            { q: "Wildcard mask untuk network /25?", a: ["255.255.255.128", "0.0.0.0", "0.0.0.127", "0.0.0.255", "0.0.255.255"], c: 2, cat: "TJKT", e: "255 - 128 = 127." },
+            { q: "Fitur router mengubah IP Private ke Public?", a: ["ACL", "NAT", "VLAN", "DHCP", "STP"], c: 1, cat: "TJKT", e: "Network Address Translation." },
+            { q: "Perintah Cisco mempelajari MAC Sticky?", a: ["shutdown", "access", "mac-address sticky", "auto", "portfast"], c: 2, cat: "TJKT", e: "Sticky mematenkan MAC yang masuk." },
+            { q: "Mode violation Port Security drop paket + log?", a: ["Restrict", "Protect", "Block", "Shutdown", "Disable"], c: 0, cat: "TJKT", e: "Restrict mencatat log pelanggaran." },
+            { q: "Layanan FTP Server murni di Linux?", a: ["Apache", "Bind9", "ProFTPD", "OpenSSH", "Samba"], c: 2, cat: "TJKT", e: "ProFTPD." },
+            { q: "Port default layanan FTP?", a: ["22", "21", "23", "80", "443"], c: 1, cat: "TJKT", e: "Port 21." },
+            { q: "Port default layanan HTTP?", a: ["80", "8080", "443", "110", "25"], c: 0, cat: "TJKT", e: "Port 80." },
+            { q: "Memuat ulang konfigurasi tanpa stop service?", a: ["start", "enable", "status", "reload", "restart"], c: 3, cat: "TJKT", e: "Reload = baca ulang konfig." },
+            { q: "Perangkat meneruskan paket antar Network ID?", a: ["Hub", "Switch", "AP", "Router", "Repeater"], c: 3, cat: "TJKT", e: "Router bekerja di Layer 3." },
+            { q: "Prefix CIDR untuk mask .248?", a: ["/30", "/29", "/31", "/32", "/28"], c: 1, cat: "TJKT", e: "248 = 11111000 = 5 bit (24+5=29)." },
+            { q: "Kapan IP APIPA 169.254 muncul?", a: ["Ping sukses", "IP Public didapat", "DHCP Gagal", "DNS diatur", "Stabil"], c: 2, cat: "TJKT", e: "Gagal dapat IP dari server DHCP." },
+            { q: "Membatalkan proses CLI Cisco?", a: ["Ctrl+Shift+6", "Tab", "Spasi", "Ctrl+Z", "Enter"], c: 0, cat: "TJKT", e: "Escape sequence Cisco." },
+            { q: "Layer OSI tempat Switching terjadi?", a: ["Data Link", "Network", "Transport", "Session", "Physical"], c: 0, cat: "TJKT", e: "MAC Address di Layer 2." },
+            { q: "Tujuan utilitas traceroute?", a: ["Ubah IP", "Sinyal", "Lacak Jalur", "Tes Kabel", "MAC"], c: 2, cat: "TJKT", e: "Melacak hop/router perantara." },
+            { q: "chmod 644 data.txt berarti?", a: ["RW-R--R--", "Full", "Only Owner", "G: RW", "O: RW"], c: 0, cat: "TJKT", e: "6=RW, 4=R." },
+            { q: "Salin direktori beserta isi di Linux?", a: ["mv", "cp -r", "rm -rf", "copy", "move"], c: 1, cat: "TJKT", e: "-r = recursive." },
+            { q: "Topologi semua klien ke satu pusat?", a: ["Broadcast", "PtP", "Star", "Mesh", "Ring"], c: 2, cat: "TJKT", e: "Star/Bintang." },
+            { q: "Direktori simpan file konfig sistem Linux?", a: ["/etc/", "/usr/", "/home/", "/opt/", "/var/"], c: 0, cat: "TJKT", e: "/etc/." },
+            { q: "Hardware hubungkan Network ID sama idealnya?", a: ["Router", "Switch", "Firewall", "Modem", "Serial"], c: 1, cat: "TJKT", e: "Switch efisien untuk LAN." },
+            { q: "Kirim ICMP Echo Request?", a: ["Tracert", "Netstat", "Ping", "Nslookup", "Route"], c: 2, cat: "TJKT", e: "Ping." },
+            { q: "Istilah penulisan slash /24?", a: ["FLSM", "VLSM", "CIDR", "NAT", "PAT"], c: 2, cat: "TJKT", e: "CIDR." },
+            { q: "Record DNS memetakan ke IPv4?", a: ["A", "CNAME", "AAAA", "MX", "PTR"], c: 0, cat: "TJKT", e: "A Record." },
+            { q: "CNAME Record digunakan untuk?", a: ["Root", "Alias", "Sembunyi", "IPv6", "Hostname"], c: 1, cat: "TJKT", e: "Canonical Name = Alias." },
+            { q: "Range IP Private Kelas C?", a: ["10.x", "192.168.x", "169.254", "172.16", "224.x"], c: 1, cat: "TJKT", e: "192.168.0.0-255.255." },
+            { q: "Total bit alamat IPv4?", a: ["32", "64", "128", "24", "48"], c: 0, cat: "TJKT", e: "4 oktet x 8 bit = 32." },
+            { q: "Ping loopback lokal?", a: ["8.8.8.8", "192.168.1.1", "127.0.0.1", "tracert", "route"], c: 2, cat: "TJKT", e: "Localhost." },
+            { q: "Melihat status service systemd?", a: ["ping", "stop", "status", "tail", "ifconfig"], c: 2, cat: "TJKT", e: "systemctl status." }
+        ];
+
+        // --- CORE LOGIC ---
+        let quizData = [];
+        let currentQuestion = 0;
+        let score = 0;
+        let canAnswer = true;
+        let userAnswers = [];
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const progressBar = document.getElementById('progress-bar');
+        const explanationBox = document.getElementById('explanation-box');
+        const startBtn = document.getElementById('start-btn');
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            document.getElementById('moon-icon').classList.toggle('hidden', isDark);
+            document.getElementById('sun-icon').classList.toggle('hidden', !isDark);
+        }
+
+        function selectSubject(subj) {
+            document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('active'));
+            if(subj === 'IPAS') {
+                quizData = JSON.parse(JSON.stringify(ipasData));
+                document.getElementById('btn-ipas').classList.add('active');
+            } else {
+                quizData = JSON.parse(JSON.stringify(tjktData));
+                document.getElementById('btn-tjkt').classList.add('active');
+            }
+            startBtn.disabled = false;
+            startBtn.classList.remove('bg-gray-200', 'text-gray-400', 'cursor-not-allowed', 'dark:bg-gray-700');
+            startBtn.classList.add('gradient-bg', 'text-white', 'shadow-xl');
+            startBtn.innerText = "Mulai Ujian Sekarang";
+        }
+
+        function startQuiz() {
+            if (document.getElementById('toggle-random').checked) {
+                for (let i = quizData.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [quizData[i], quizData[j]] = [quizData[j], quizData[i]];
+                }
+            }
+            currentQuestion = 0;
+            score = 0;
+            userAnswers = Array(quizData.length).fill(null);
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            showQuestion();
+        }
+
+        function goToHome() {
+            const isMidQuiz = !quizScreen.classList.contains('hidden');
+            if (isMidQuiz) {
+                if(!confirm("Progres kuis akan hilang. Kembali ke beranda?")) return;
+            }
+            
+            // RESET ALL STATES
+            currentQuestion = 0;
+            score = 0;
+            quizData = [];
+            userAnswers = [];
+            
+            // RESET UI
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            
+            // Reset subject buttons
+            document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('active'));
+            startBtn.disabled = true;
+            startBtn.className = "w-full py-4 bg-gray-200 dark:bg-gray-700 text-gray-400 font-bold rounded-2xl transition-all cursor-not-allowed";
+            startBtn.innerText = "Pilih Pelajaran Dulu";
+        }
+
+        function showQuestion() {
+            explanationBox.classList.add('hidden');
+            const q = quizData[currentQuestion];
+            
+            document.getElementById('question-counter').innerText = `Soal ${currentQuestion + 1}/${quizData.length}`;
+            document.getElementById('category-tag').innerText = q.cat;
+            document.getElementById('question-text').innerText = q.q;
+            progressBar.style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            
+            const prevBtn = document.getElementById('btn-prev');
+            prevBtn.classList.toggle('hidden', currentQuestion === 0);
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            const history = userAnswers[currentQuestion];
+            canAnswer = (history === null);
+
+            q.a.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 text-left border-2 border-gray-100 dark:border-gray-700 rounded-xl transition-all flex items-center bg-white dark:bg-gray-800";
+                btn.innerHTML = `<span class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-900 flex items-center justify-center mr-3 font-black text-xs text-blue-500">${String.fromCharCode(65 + idx)}</span> <span class="flex-1 text-sm dark:text-gray-200">${opt}</span>`;
+                
+                if (history !== null) {
+                    btn.classList.add('cursor-default');
+                    if (idx === q.c) {
+                        btn.classList.add('border-green-500', 'bg-green-50', 'dark:bg-green-900/20');
+                    } else if (idx === history.selected) {
+                        btn.classList.add('border-red-500', 'bg-red-50', 'dark:bg-red-900/20');
+                    } else {
+                        btn.classList.add('opacity-40');
+                    }
+                } else {
+                    btn.onclick = () => checkAnswer(idx, btn);
+                }
+                container.appendChild(btn);
+            });
+
+            if (history !== null) {
+                showExplanation(history.isCorrect);
+            }
+        }
+
+        function checkAnswer(idx, btn) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            
+            const q = quizData[currentQuestion];
+            const isCorrect = (idx === q.c);
+            if (isCorrect) score++;
+
+            userAnswers[currentQuestion] = { selected: idx, isCorrect: isCorrect };
+
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach((b, i) => {
+                b.onclick = null;
+                if (i === q.c) {
+                    b.classList.add('border-green-500', 'bg-green-50', 'dark:bg-green-900/20');
+                } else if (i === idx) {
+                    b.classList.add('border-red-500', 'bg-red-50', 'dark:bg-red-900/20');
+                } else {
+                    b.classList.add('opacity-40');
+                }
+            });
+
+            showExplanation(isCorrect);
+        }
+
+        function showExplanation(isCorrect) {
+            const head = document.getElementById('feedback-header');
+            head.innerText = isCorrect ? "Benar!" : "Kurang Tepat";
+            head.className = `p-3 rounded-t-xl font-black text-xs text-center uppercase ${isCorrect ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`;
+            
+            document.getElementById('explanation-text').innerText = quizData[currentQuestion].e;
+            document.getElementById('btn-next-expl').innerText = (currentQuestion === quizData.length - 1) ? "Lihat Hasil" : "Lanjut";
+            explanationBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            const percent = Math.round((score / quizData.length) * 100);
+            document.getElementById('score-text').innerText = percent + "%";
+            document.getElementById('correct-count').innerText = score;
+            document.getElementById('wrong-count').innerText = quizData.length - score;
+            
+            const circle = document.getElementById('score-circle');
+            const offset = 364.4 - (percent / 100) * 364.4;
+            circle.style.strokeDashoffset = offset;
+        }
+    </script>
+</body>
+</html>
